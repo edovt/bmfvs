@@ -110,7 +110,10 @@ compute_log_bf2_gaussian <- function(
   # P_h = tau_sigma/2 * log|tau_sigma * Sigma_h| + q/2 * log(tau_mu)
   #       - lgamma_q(tau_sigma / 2)
   lgamma_q_prior <- lmvgamma(tau_sigma / 2, q)
-  P_h <- tau_sigma / 2 * log_det_tau_Sigma + q / 2 * log(tau_mu) -
+  P_h <- tau_sigma /
+    2 *
+    log_det_tau_Sigma +
+    q / 2 * log(tau_mu) -
     lgamma_q_prior
   prior_per_level <- sum(P_h)
 
@@ -361,11 +364,29 @@ compute_log_bfs <- function(
 
   if (backend == "cpp") {
     return(compute_log_bfs_cpp(
-      fit, Y_N, Y_C, Y_P, X, d_j, S, n, k, p, qN, qC, qP,
-      tau_omega, tau_mu, tau_Sigma, tau_psi, tau_rho, n_threads
+      fit,
+      Y_N,
+      Y_C,
+      Y_P,
+      X,
+      d_j,
+      S,
+      n,
+      k,
+      p,
+      qN,
+      qC,
+      qP,
+      tau_omega,
+      tau_mu,
+      tau_Sigma,
+      tau_psi,
+      tau_rho,
+      n_threads
     ))
   }
 
+  # If instead we want to only use R (not recommended anymore)
   X_ell_list <- levels$X_ell_list
   n_j_ell_list <- levels$n_j_ell_list
   if (qC > 0) {
@@ -460,8 +481,25 @@ compute_log_bfs <- function(
 # Driver for the compiled backend: marshals one posterior sample at a time
 # into log_bf_sample_cpp(). Empty blocks are passed as zero-column matrices.
 compute_log_bfs_cpp <- function(
-  fit, Y_N, Y_C, Y_P, X, d_j, S, n, k, p, qN, qC, qP,
-  tau_omega, tau_mu, tau_Sigma, tau_psi, tau_rho, n_threads
+  fit,
+  Y_N,
+  Y_C,
+  Y_P,
+  X,
+  d_j,
+  S,
+  n,
+  k,
+  p,
+  qN,
+  qC,
+  qP,
+  tau_omega,
+  tau_mu,
+  tau_Sigma,
+  tau_psi,
+  tau_rho,
+  n_threads
 ) {
   storage.mode(X) <- "integer"
   d_j <- as.integer(d_j)
@@ -508,12 +546,16 @@ compute_log_bfs_cpp <- function(
       k,
       as.numeric(fit$w[s, ]),
       tau_omega,
-      Y_N_c, mu_s, Sigma_s,
+      Y_N_c,
+      mu_s,
+      Sigma_s,
       if (is.null(tau_mu)) 0 else tau_mu,
       if (is.null(tau_Sigma)) 0 else tau_Sigma,
-      Y_C_c, psi_s,
+      Y_C_c,
+      psi_s,
       if (is.null(tau_psi)) 0 else tau_psi,
-      Y_P_c, rho_s,
+      Y_P_c,
+      rho_s,
       if (is.null(tau_rho)) 0 else tau_rho,
       as.integer(n_threads)
     )

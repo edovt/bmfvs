@@ -63,6 +63,9 @@ bmfvs <- function(
   n_iter,
   n_burnin,
   k = NULL,
+  k_init = 20L,
+  k_step = 10L,
+  k_max = NULL,
   y_types = NULL,
   alpha = NULL,
   prior_params = list(),
@@ -70,13 +73,10 @@ bmfvs <- function(
   kappa = c(1 / 2, 1 / 6, 1 / 6, 1 / 6),
   empirical_bayes = TRUE,
   verbose = TRUE,
+  n_threads = default_threads(),
   gibbs_fit = NULL,
   backend = c("cpp", "r"),
-  n_threads = default_threads(),
-  sampler = c("nonreversible", "marginal", "conditional"),
-  k_init = 20L,
-  k_step = 10L,
-  k_max = NULL
+  sampler = c("nonreversible", "marginal", "conditional")
 ) {
   backend <- match.arg(backend)
   sampler <- match.arg(sampler)
@@ -114,7 +114,6 @@ bmfvs <- function(
   )
 
   # Stage 1: Gibbs sampler of marginal posterior ----------------------------
-  # If k is a vector (or NULL, adaptive search), the WAIC step selects k
   waic <- NULL
   k_candidates <- NULL
   if (!is.null(gibbs_fit)) {
@@ -438,12 +437,13 @@ split_response <- function(Y, y_types = NULL) {
 }
 
 expand_prior_params <- function(prior_params, qN, qC, qP) {
+  # alpha_c gets set in gibbs_mixed_cpp as it is not an scalar default (p. 58)
   pp <- utils::modifyList(
     list(
       beta0 = 0.01,
       nu0 = qN + 2,
       eps0 = qN + 2,
-      alpha_c = NULL, # set in gibbs_mixed_cpp
+      alpha_c = NULL,
       alpha_p = 1,
       beta_p = 0.1
     ),

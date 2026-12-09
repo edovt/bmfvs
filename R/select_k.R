@@ -1,12 +1,4 @@
-# Merge user-supplied prior parameters over the weakly-informative defaults
-# (Supplemental C.4) and expand per-response entries to the block dimensions
-# expected by gibbs_mixed_cpp (alpha_c length qC; alpha_p, beta_p length qP).
-
-# Fit the mixed-kernel mixture for a single k. The collapsed samplers
-# ("nonreversible", "marginal") update the allocations with (w, theta)
-# integrated out and draw (w, theta) | z at saved iterations; "conditional"
-# alternates z | (w, theta) and (w, theta) | z. All return the same output,
-# with the sampler name in attr(fit, "sampler").
+# Fit the mixed-kernel mixture for a single k.
 fit_gibbs_mixed <- function(
   Y_N,
   Y_C,
@@ -48,12 +40,18 @@ check_k_search <- function(n, k_init, k_step, k_max) {
   is_count <- function(x) {
     is.numeric(x) && length(x) == 1 && !is.na(x) && x >= 1 && x == round(x)
   }
-  if (!is_count(k_init)) stop("k_init must be a single integer >= 1")
-  if (!is_count(k_step)) stop("k_step must be a single integer >= 1")
+  if (!is_count(k_init)) {
+    stop("k_init must be a single integer >= 1")
+  }
+  if (!is_count(k_step)) {
+    stop("k_step must be a single integer >= 1")
+  }
   if (is.null(k_max)) {
     k_max <- min(n, 100L)
   }
-  if (!is_count(k_max)) stop("k_max must be a single integer >= 1")
+  if (!is_count(k_max)) {
+    stop("k_max must be a single integer >= 1")
+  }
   list(
     k_init = as.integer(min(k_init, k_max)),
     k_step = as.integer(k_step),
@@ -63,14 +61,6 @@ check_k_search <- function(n, k_init, k_step, k_max) {
 
 # Core of the WAIC step: fit the baseline mixture for each candidate k,
 # compare via WAIC (loo package), return the best k and its fit.
-#
-# k_vec = NULL runs the adaptive search: fit k = 1, ..., k_init; while the
-# WAIC-best k lies in the top window (k_best >= upper - k_step) and upper <
-# k_max, fit the next k_step values (upper + 1, ..., upper + k_step) and
-# re-select over everything fitted so far. Each k is fitted once, in
-# increasing order, so the first window reproduces k_vec = 1:k_init exactly
-# (same fits, same RNG stream), and when no extension is needed the result
-# is identical to k_vec = 1:k_init.
 select_k_core <- function(
   Y_N,
   Y_C,
@@ -138,9 +128,17 @@ select_k_core <- function(
       new_upper <- min(upper + ks$k_step, ks$k_max)
       if (verbose) {
         cat(
-          "  Best k so far is", best_k_so_far,
-          "(within k_step =", ks$k_step, "of the upper end", upper,
-          "): extending candidates to k =", upper + 1, "...", new_upper, "\n"
+          "  Best k so far is",
+          best_k_so_far,
+          "(within k_step =",
+          ks$k_step,
+          "of the upper end",
+          upper,
+          "): extending candidates to k =",
+          upper + 1,
+          "...",
+          new_upper,
+          "\n"
         )
       }
       scan_k((upper + 1):new_upper)
@@ -148,8 +146,12 @@ select_k_core <- function(
     }
     if (best_k_so_far >= upper - ks$k_step && upper >= ks$k_max) {
       warning(
-        "select_k: the WAIC-best k (", best_k_so_far, ") is within k_step of ",
-        "k_max = ", ks$k_max, "; consider a larger k_max.",
+        "select_k: the WAIC-best k (",
+        best_k_so_far,
+        ") is within k_step of ",
+        "k_max = ",
+        ks$k_max,
+        "; consider a larger k_max.",
         call. = FALSE
       )
     }
@@ -159,11 +161,13 @@ select_k_core <- function(
   }
 
   if (length(k_vec) == 1) {
+    # TODO: I think this block never runs
     best_k <- k_vec
     best_name <- names(list_waic)[1]
     comparison <- list_waic[[1]]
   } else {
     comparison <- loo::loo_compare(list_waic)
+    # This is for compatibility with different versions of the loo package
     best_name <- if (is.data.frame(comparison) && !is.null(comparison$model)) {
       comparison$model[1]
     } else {
@@ -176,10 +180,15 @@ select_k_core <- function(
     cat("Selected k =", best_k, "\n")
   }
 
+  # TODO: why would this ever be true?
   if (!identical(best_name, best_fit_name)) {
     stop(
-      "select_k: retained fit (", best_fit_name, ") differs from the model ",
-      "ranked first by loo_compare() (", best_name, ")"
+      "select_k: retained fit (",
+      best_fit_name,
+      ") differs from the model ",
+      "ranked first by loo_compare() (",
+      best_name,
+      ")"
     )
   }
   list(
