@@ -7,8 +7,26 @@
 plot_gibbs(Y, fit, y_types = NULL, breaks = 30)
 }
 \arguments{
-\item{fit}{either a raw Gibbs fit, the output of \code{\link[=select_k]{select_k()}},
-or the output of \code{\link[=bmfvs]{bmfvs()}}}
+\item{Y}{a vector, a factor, a matrix or a data frame with \eqn{n} rows, one
+column per response. Missing values are not allowed. When \code{y_types = NULL}
+the type of each column is taken from its class, so store each with the class
+that matches:
+\itemize{
+\item continuous responses as \code{numeric} (double),
+\item categorical responses as \code{factor}, \code{character} or \code{logical},
+\item count responses as \code{integer}.
+}}
+
+\item{y_types}{Optional character vector giving the type of each column of \code{Y},
+overriding the class-based detection: \code{"gaussian"}, \code{"categorical"} or \code{"poisson"}
+(abbreviations are also allowed: \code{"g"}, \code{"c"} and \code{"p"}, respectively). Either
+length 1, applied to every column, or length \code{ncol(Y)}. Setting \code{y_types}
+explicitly is recommended.}
+
+\item{breaks}{Number of breaks in the response histograms.}
+}
+\value{
+No return value, called for side effects
 }
 \description{
 Draws, for each response column, the observed marginal distribution with the

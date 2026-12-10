@@ -3,13 +3,11 @@
 #' Draws, for each response column, the observed marginal distribution with the
 #' posterior mean mixture marginal overlaid.
 #'
-#' @param Y
-#' @param fit either a raw Gibbs fit, the output of [select_k()],
-#'   or the output of [bmfvs()]
-#' @param y_types
-#' @param breaks
+#' @inheritParams bmfvs
+#' @param breaks Number of breaks in the response histograms.
+#' @param fit First stage fit using [bmfvs()]
 #'
-#' @returns
+#' @returns No return value, called for side effects
 #'
 #' @export
 #' @examples

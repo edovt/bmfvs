@@ -205,35 +205,7 @@ select_k_core <- function(
 #' compares the fits using WAIC. The returned fit can be inspected with
 #' [plot_gibbs()] and passed to [bmfvs()] to skip the Gibbs sampling stage.
 #'
-#' @param Y
-#' @param k Candidate numbers of components. A numeric vector fits exactly
-#'   those values (a single value skips the comparison). `NULL` (the default)
-#'   runs an adaptive search: k = 1, ..., `k_init` are fitted first; while the
-#'   WAIC-best k is within `k_step` of the largest value fitted so far, the
-#'   next `k_step` values are fitted and the selection is repeated over all
-#'   fits, up to `k_max`. Each k is fitted once, in increasing order, so when
-#'   no extension is needed the result is identical to `k = 1:k_init`.
-#' @param k_init,k_step,k_max Settings of the adaptive search used when
-#'   `k = NULL`: the initial candidates `1:k_init` (default 20), the size of
-#'   each extension and of the top window that triggers it (default 10), and
-#'   the largest k that may be fitted (default `min(n, 100)`). A warning is
-#'   given if the search stops at `k_max` with the best k still in the top
-#'   window. Ignored when `k` is supplied.
-#' @param n_iter
-#' @param n_burnin
-#' @param y_types
-#' @param alpha
-#' @param prior_params
-#' @param verbose
-#' @param sampler Stage-1 sampler for the mixture. `"nonreversible"` (the
-#'   default) is the lifted non-reversible sampler of Ascolani and Zanella
-#'   (2025) on the collapsed posterior of the allocations, `"marginal"` is the
-#'   collapsed (marginal) Gibbs sampler, and `"conditional"` is the Gibbs
-#'   sampler that alternates between the allocations and the mixture
-#'   parameters. The collapsed samplers draw the weights and kernel parameters
-#'   given the allocations at every saved iteration. For all three, one
-#'   iteration is n single-observation updates of the allocations.
-#'
+#' @inheritParams bmfvs
 #' @returns A list with the selected `k`, its `fit`, the WAIC `comparison`
 #'   ([loo::loo_compare()] output, or a single `waic` object) and
 #'   `k_candidates`, the values of k that were fitted.

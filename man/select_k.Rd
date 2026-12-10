@@ -20,29 +20,48 @@ select_k(
 )
 }
 \arguments{
-\item{k}{Candidate numbers of components. A numeric vector fits exactly
-those values (a single value skips the comparison). \code{NULL} (the default)
-runs an adaptive search: k = 1, ..., \code{k_init} are fitted first; while the
-WAIC-best k is within \code{k_step} of the largest value fitted so far, the
-next \code{k_step} values are fitted and the selection is repeated over all
-fits, up to \code{k_max}. Each k is fitted once, in increasing order, so when
-no extension is needed the result is identical to \code{k = 1:k_init}.}
+\item{Y}{a vector, a factor, a matrix or a data frame with \eqn{n} rows, one
+column per response. Missing values are not allowed. When \code{y_types = NULL}
+the type of each column is taken from its class, so store each with the class
+that matches:
+\itemize{
+\item continuous responses as \code{numeric} (double),
+\item categorical responses as \code{factor}, \code{character} or \code{logical},
+\item count responses as \code{integer}.
+}}
 
-\item{sampler}{Stage-1 sampler for the mixture. \code{"nonreversible"} (the
-default) is the lifted non-reversible sampler of Ascolani and Zanella
-(2025) on the collapsed posterior of the allocations, \code{"marginal"} is the
-collapsed (marginal) Gibbs sampler, and \code{"conditional"} is the Gibbs
-sampler that alternates between the allocations and the mixture
-parameters. The collapsed samplers draw the weights and kernel parameters
-given the allocations at every saved iteration. For all three, one
-iteration is n single-observation updates of the allocations.}
+\item{k}{Number of mixture components. A single value fits that k; a
+vector selects among its values by WAIC; \code{NULL} (the default) runs the
+adaptive WAIC search of \code{\link[=select_k]{select_k()}} (start at \code{1:k_init}, extend by
+\code{k_step} while the best k is in the top window, up to \code{k_max}). Ignored
+when \code{gibbs_fit} is supplied.}
+
+\item{n_iter}{Number of iterations for the sampler in Stage 1. Includes \code{n_burnin},
+so \eqn{S =} \code{n_iter - n_burnin} draws are kept.}
+
+\item{n_burnin}{Number of iterations to discard at the start of the sampler
+in Stage 1.}
+
+\item{y_types}{Optional character vector giving the type of each column of \code{Y},
+overriding the class-based detection: \code{"gaussian"}, \code{"categorical"} or \code{"poisson"}
+(abbreviations are also allowed: \code{"g"}, \code{"c"} and \code{"p"}, respectively). Either
+length 1, applied to every column, or length \code{ncol(Y)}. Setting \code{y_types}
+explicitly is recommended.}
+
+\item{alpha}{Prior parameter for mixture weights. If \code{NULL} (default) it is
+set to \code{k}.}
+
+\item{prior_params}{Prior parameters for kernel parameters in a list. Elements
+not supplied use the defaults for weak informative priors.}
+
+\item{verbose}{Logical. Should the function print progress messages?}
+
+\item{sampler}{Stage-1 sampler for the mixture (see \code{\link[=select_k]{select_k()}}):
+\code{"nonreversible"} (default), \code{"marginal"} or \code{"conditional"}. Ignored
+when \code{gibbs_fit} is supplied.}
 
 \item{k_init, k_step, k_max}{Settings of the adaptive search used when
-\code{k = NULL}: the initial candidates \code{1:k_init} (default 20), the size of
-each extension and of the top window that triggers it (default 10), and
-the largest k that may be fitted (default \code{min(n, 100)}). A warning is
-given if the search stops at \code{k_max} with the best k still in the top
-window. Ignored when \code{k} is supplied.}
+\code{k = NULL}. See \code{\link[=select_k]{select_k()}} for more details.}
 }
 \value{
 A list with the selected \code{k}, its \code{fit}, the WAIC \code{comparison}

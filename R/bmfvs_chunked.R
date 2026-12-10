@@ -11,50 +11,26 @@
 #' not depend on the predictors, so they are fitted once, exactly
 #' as in [bmfvs()]. Bayes factors are then computed for each block of
 #' `p_chunk` predictors and saved as `bf_<first>_<last>.rds` (a list with the
-#' \eqn{S \times} block matrices `log_bf1` and `log_bf2`). A block whose file
-#' already exists is skipped, so an interrupted run can be restarted. Each
-#' empirical Bayes iteration and the final posterior probabilities stream over
-#' the saved files, so at most one block of Bayes factors is held in memory.
+#' \eqn{S \times} `p_chunk` block matrices `log_bf1` and `log_bf2`).
+#' A block whose file already exists is skipped, so an interrupted run can be
+#' restarted. Each empirical Bayes iteration and the final posterior
+#' probabilities stream over the saved files, so at most one block of Bayes
+#' factors is held in memory.
 #'
 #' Use a separate `bf_output_dir` for every analysis. Saved blocks are only
 #' valid for the Stage 1 fit that produced them: when restarting, pass the
 #' `fit` element of the earlier run (or a saved Stage 1 fit) as `gibbs_fit`,
 #' otherwise Stage 1 is refitted and new blocks are mixed with old ones.
 #'
-#' @param Y vector, matrix or data frame of responses.
-#' @param y_types
-#' @param X_reader a function which, given a vector of indices, returns the
-#' corresponding columns of the \eqn{n \times p} matrix of predictors
-#' @param p total number of predictors.
-#' @param p_chunk how many predictors are read at a time.
-#' @param bf_output_dir directory where Bayes factors will be stored.
-#' @param n_iter number of iterations for the sampler in Stage 1.
-#' @param n_burnin number of iterations to discard at the start of the sampler
-#' in Stage 1.
-#' @param k Number of mixture components. A single value fits that k; a
-#'   vector selects among its values by WAIC; `NULL` (the default) runs the
-#'   adaptive WAIC search of [select_k()] (start at `1:k_init`, extend by
-#'   `k_step` while the best k is in the top window, up to `k_max`). Ignored
-#'   when `gibbs_fit` is supplied.
-#' @param k_init,k_step,k_max Settings of the adaptive search used when
-#' `k=NULL`. See [select_k()] for more details.
-#' @param alpha prior parameter for mixture weights. If `NULL` it is set to `k`.
-#' @param prior_params prior parameters for kernel parameters.  If `NULL` defaults
-#' are used so that the prior is weakly informative.
-#' @param hyperparams scale hyperparameters to use
-#' @param kappa if `empirical_bayes = FALSE` prior probabilities of
-#' \eqn{(H_0, H_{11}, H_{12}, H_{13})}. Otherwise, it is the initial point used
-#' for the estimation.
-#' @param empirical_bayes logical. Should empirical Bayes be used to estimate
-#' hypothesis probabilities?
-#' @param verbose logical. Should the function print progress messages?
-#' @param n_threads number of cores to be used in computations of Stage 2.
-#' @param gibbs_fit previous fit obtained in Stage 1 in case of re-run.
-#' @param backend which version to use. `cpp` (recommended) uses C++ and is faster,
-#' while `r` is maintained mainly as a check of correctness.
-#' @param sampler Stage-1 sampler for the mixture (see [select_k()]):
-#'   `"nonreversible"` (default), `"marginal"` or `"conditional"`. Ignored
-#'   when `gibbs_fit` is supplied.
+#' @inheritParams bmfvs
+#' @param X_reader Function of one argument which, given a vector of indices `idx`,
+#' returns the corresponding columns of the \eqn{n \times p} matrix of predictors as
+#' an object that can be converted to a numeric matrix. Each predictor must be
+#' coded as integers \eqn{0, \ldots, d_j - 1}.
+#' @param p Total number of predictors.
+#' @param p_chunk Number of predictors that are read at a time.
+#' @param bf_output_dir Directory where Bayes factors will be written. Created
+#' if it doesn't exist.
 #'
 #' @returns An object of class `"bmfvs"`, a list with (among others):
 #'
@@ -65,15 +41,16 @@
 #'  three alternatives (weights, kernel parameters, both).
 #' * `kappa`: prior probabilities of \eqn{(H_0, H_{11}, H_{12}, H_{13})}, estimated
 #' by empirical Bayes unless `empirical_bayes = FALSE`.
-#' * `log_odds_h1`: Posterior log-odds (`1 - prob_null` in the logit scale)
-#' * `rank`: rank of each predictor by decreasing `log_odds_h1` (1 = strongest evidence).
+#' * `log_odds_h1`: Posterior log-odds (`1 - prob_null` in the logit scale).
+#' * `rank`: Rank of each predictor by decreasing `log_odds_h1` (1 = strongest evidence).
 #' Use if the user wants to retain a fixed number of predictors.
 #' * `eb_collapsed`: `TRUE` (with a warning) when empirical Bayes converges to
 #' the \eqn{\kappa = (1, 0, 0, 0)} corner.
-#' * `eb_log_mean_bf`: log of the three Bayes factors averaged over predictors
+#' * `eb_log_mean_bf`: Log of the three Bayes factors averaged over predictors
 #' and posterior samples.
-#' * `k`, `k_candidates`, `waic`, `fit`, `hyperparams`: Stage 1 and Stage 2 of
-#' the method details.
+#' * `k`, `k_candidates`, `waic`, `fit`, `hyperparams`: Stage 1 fit and settings.
+#'
+#' @seealso [bmfvs()]
 #'
 #' @export
 #' @examples

@@ -6,74 +6,127 @@
 \usage{
 bmfvs(
   Y,
+  y_types = NULL,
   X,
   n_iter,
   n_burnin,
   k = NULL,
-  y_types = NULL,
+  k_init = 20L,
+  k_step = 10L,
+  k_max = NULL,
   alpha = NULL,
   prior_params = list(),
   hyperparams = list(),
   kappa = c(1/2, 1/6, 1/6, 1/6),
   empirical_bayes = TRUE,
   verbose = TRUE,
+  n_threads = default_threads(),
   gibbs_fit = NULL,
   backend = c("cpp", "r"),
-  n_threads = default_threads(),
-  sampler = c("nonreversible", "marginal", "conditional"),
-  k_init = 20L,
-  k_step = 10L,
-  k_max = NULL
+  sampler = c("nonreversible", "marginal", "conditional")
 )
 }
 \arguments{
+\item{Y}{a vector, a factor, a matrix or a data frame with \eqn{n} rows, one
+column per response. Missing values are not allowed. When \code{y_types = NULL}
+the type of each column is taken from its class, so store each with the class
+that matches:
+\itemize{
+\item continuous responses as \code{numeric} (double),
+\item categorical responses as \code{factor}, \code{character} or \code{logical},
+\item count responses as \code{integer}.
+}}
+
+\item{y_types}{Optional character vector giving the type of each column of \code{Y},
+overriding the class-based detection: \code{"gaussian"}, \code{"categorical"} or \code{"poisson"}
+(abbreviations are also allowed: \code{"g"}, \code{"c"} and \code{"p"}, respectively). Either
+length 1, applied to every column, or length \code{ncol(Y)}. Setting \code{y_types}
+explicitly is recommended.}
+
+\item{X}{Predictors: an \eqn{n \times p} matrix (or any object that can be
+converted to one using \code{\link[=as.matrix]{as.matrix()}}). Each column should be a discrete
+predictor coded as integers \eqn{0, \ldots, d_j - 1}. Every distinct value
+is treated as a level, so continuous predictors must be discretized. Missing
+values are not allowed.}
+
+\item{n_iter}{Number of iterations for the sampler in Stage 1. Includes \code{n_burnin},
+so \eqn{S =} \code{n_iter - n_burnin} draws are kept.}
+
+\item{n_burnin}{Number of iterations to discard at the start of the sampler
+in Stage 1.}
+
 \item{k}{Number of mixture components. A single value fits that k; a
 vector selects among its values by WAIC; \code{NULL} (the default) runs the
 adaptive WAIC search of \code{\link[=select_k]{select_k()}} (start at \code{1:k_init}, extend by
 \code{k_step} while the best k is in the top window, up to \code{k_max}). Ignored
 when \code{gibbs_fit} is supplied.}
 
+\item{k_init, k_step, k_max}{Settings of the adaptive search used when
+\code{k = NULL}. See \code{\link[=select_k]{select_k()}} for more details.}
+
+\item{alpha}{Prior parameter for mixture weights. If \code{NULL} (default) it is
+set to \code{k}.}
+
+\item{prior_params}{Prior parameters for kernel parameters in a list. Elements
+not supplied use the defaults for weak informative priors.}
+
+\item{hyperparams}{Precision hyperparameters to use in predictor-specific mixtures.
+If not supplied they are estimated.}
+
+\item{kappa}{If \code{empirical_bayes = FALSE} prior probabilities of
+\eqn{(H_0, H_{11}, H_{12}, H_{13})}. Otherwise, it is the initial point used
+for the estimation.}
+
+\item{empirical_bayes}{Logical. Should empirical Bayes be used to estimate
+hypothesis probabilities?}
+
+\item{verbose}{Logical. Should the function print progress messages?}
+
+\item{n_threads}{Number of threads used to compute the Bayes factors. Defaults
+to half the physical cores. Set \code{options(bmfvs.threads = )} to change the default.}
+
+\item{gibbs_fit}{Previous fit obtained in Stage 1 in case of re-run.}
+
+\item{backend}{Which version to use. \code{"cpp"} (recommended) uses C++ and is faster,
+while \code{"r"} is maintained mainly as a check of correctness.}
+
 \item{sampler}{Stage-1 sampler for the mixture (see \code{\link[=select_k]{select_k()}}):
 \code{"nonreversible"} (default), \code{"marginal"} or \code{"conditional"}. Ignored
 when \code{gibbs_fit} is supplied.}
-
-\item{k_init, k_step, k_max}{Settings of the adaptive search used when
-\code{k = NULL}; see \code{\link[=select_k]{select_k()}}.}
 }
 \value{
-An object of class \code{"bmfvs"}, a list with (among others)
-\describe{
-\item{\code{prob_null}}{Posterior probabilities \eqn{P(H_{0j} \mid Y, X_j)}.
-The screening rule of the paper keeps the predictors with \code{prob_null}
-below a threshold.}
-\item{\code{prob_h1}}{\eqn{p \times 3} matrix of the posterior probabilities
-of the three alternatives (weights, kernel parameters, both).}
-\item{\code{kappa}}{Prior probabilities of \eqn{(H_0, H_{11}, H_{12},
-    H_{13})}, estimated by empirical Bayes unless \code{empirical_bayes = FALSE}.}
-\item{\code{log_prob_null}}{\eqn{\log P(H_{0j} \mid Y, X_j)} computed by
-log-sum-exp; finite where \code{prob_null} underflows to 0.}
-\item{\code{log_odds_h1}}{Posterior log odds
-\eqn{\log P(H_{1j} \mid Y, X_j) - \log P(H_{0j} \mid Y, X_j)}, i.e.
-\code{prob_null} on the logit scale, computed so that it stays finite and
-ordered where \code{prob_null} rounds to exactly 0 or 1.}
-\item{\code{rank}}{Rank of each predictor by decreasing \code{log_odds_h1}
-(1 = strongest evidence; ties share the smallest rank). It equals the
-ranking by increasing \code{prob_null} wherever \code{prob_null} separates the
-predictors; use it to retain a fixed number of predictors.}
-\item{\code{eb_collapsed}}{\code{TRUE} (with a warning) when empirical Bayes
-converges to the \eqn{\kappa = (1, 0, 0, 0)} corner, i.e. when the
-Bayes factors averaged over all predictors and posterior samples
-(\code{eb_log_mean_bf}) are all below 1. Posterior null probabilities are
-then close to 1, thresholding \code{prob_null} selects few or no
-predictors, and \code{rank} orders predictors by their evidence only.}
-\item{\code{eb_log_mean_bf}}{log of the three Bayes factors averaged over
-predictors and posterior samples.}
-\item{\code{k}, \code{k_candidates}, \code{waic}, \code{fit}, \code{log_bf1}, \code{log_bf2},
-\code{hyperparams}}{Stage-1 and stage-2 details.}
+An object of class \code{"bmfvs"}, a list with (among others):
+\itemize{
+\item \code{prob_null}: Posterior probabilities \eqn{P(H_{0j}|Y, X_j)}. Used for
+thresholding. For ranking we suggest using \code{log_odds_h1}, as these values
+can be numerically unstable for strong and very weak signals.
+\item \code{prob_h1}: \eqn{p \times 3} matrix of the posterior probabilities of the
+three alternatives (weights, kernel parameters, both).
+\item \code{kappa}: prior probabilities of \eqn{(H_0, H_{11}, H_{12}, H_{13})}, estimated
+by empirical Bayes unless \code{empirical_bayes = FALSE}.
+\item \code{log_odds_h1}: Posterior log-odds (\code{1 - prob_null} in the logit scale).
+\item \code{rank}: Rank of each predictor by decreasing \code{log_odds_h1} (1 = strongest evidence).
+Use if the user wants to retain a fixed number of predictors.
+\item \code{eb_collapsed}: \code{TRUE} (with a warning) when empirical Bayes converges to
+the \eqn{\kappa = (1, 0, 0, 0)} corner.
+\item \code{eb_log_mean_bf}: Log of the three Bayes factors averaged over predictors
+and posterior samples.
+\item \code{k}, \code{k_candidates}, \code{waic}, \code{fit}, \code{log_bf1}, \code{log_bf2}, \code{hyperparams}:
+Details of intermediate steps of the method.
 }
 }
 \description{
-Bayesian Model-Free Variable Screening (BMFVS)
+Screens predictors by testing, for each predictor, whether the distribution
+of the responses changes across its levels. Returns posterior null probabilities
+for thresholding and a ranking.
+}
+\details{
+Stage 1 fits a finite mixture to \code{Y} alone (number of components chosen
+by WAIC). Stage 2 computes, for every posterior draw and predictor, Bayes
+factors for a change in the mixture weights and in the kernel parameters.
+The prior probabilities \code{kappa} of the hypotheses are then estimated by
+empirical Bayes, and Stage 3 averages the per-draw posterior
+probabilities over the draws.
 }
 \examples{
 NULL

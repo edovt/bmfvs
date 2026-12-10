@@ -1,64 +1,93 @@
 #' Bayesian Model-Free Variable Screening (BMFVS)
 #'
-#' @param Y
-#' @param X
-#' @param n_iter
-#' @param n_burnin
+#' Screens predictors by testing, for each predictor, whether the distribution
+#' of the responses changes across its levels. Returns posterior null probabilities
+#' for thresholding and a ranking.
+#'
+#' @details
+#' Stage 1 fits a finite mixture to `Y` alone (number of components chosen
+#' by WAIC). Stage 2 computes, for every posterior draw and predictor, Bayes
+#' factors for a change in the mixture weights and in the kernel parameters.
+#' The prior probabilities `kappa` of the hypotheses are then estimated by
+#' empirical Bayes, and Stage 3 averages the per-draw posterior
+#' probabilities over the draws.
+#'
+#' @param Y a vector, a factor, a matrix or a data frame with \eqn{n} rows, one
+#' column per response. Missing values are not allowed. When `y_types = NULL`
+#' the type of each column is taken from its class, so store each with the class
+#' that matches:
+#' * continuous responses as `numeric` (double),
+#' * categorical responses as `factor`, `character` or `logical`,
+#' * count responses as `integer`.
+#'
+#' @param y_types Optional character vector giving the type of each column of `Y`,
+#' overriding the class-based detection: `"gaussian"`, `"categorical"` or `"poisson"`
+#' (abbreviations are also allowed: `"g"`, `"c"` and `"p"`, respectively). Either
+#' length 1, applied to every column, or length `ncol(Y)`. Setting `y_types`
+#' explicitly is recommended.
+#'
+#' @param X Predictors: an \eqn{n \times p} matrix (or any object that can be
+#' converted to one using [as.matrix()]). Each column should be a discrete
+#' predictor coded as integers \eqn{0, \ldots, d_j - 1}. Every distinct value
+#' is treated as a level, so continuous predictors must be discretized. Missing
+#' values are not allowed.
+#' @param n_iter Number of iterations for the sampler in Stage 1. Includes `n_burnin`,
+#' so \eqn{S =} \code{n_iter - n_burnin} draws are kept.
+#' @param n_burnin Number of iterations to discard at the start of the sampler
+#' in Stage 1.
 #' @param k Number of mixture components. A single value fits that k; a
 #'   vector selects among its values by WAIC; `NULL` (the default) runs the
 #'   adaptive WAIC search of [select_k()] (start at `1:k_init`, extend by
 #'   `k_step` while the best k is in the top window, up to `k_max`). Ignored
 #'   when `gibbs_fit` is supplied.
-#' @param y_types
-#' @param alpha
-#' @param prior_params
-#' @param hyperparams
-#' @param kappa
-#' @param empirical_bayes
-#' @param verbose
-#' @param gibbs_fit
+#' @param k_init,k_step,k_max Settings of the adaptive search used when
+#'   `k = NULL`. See [select_k()] for more details.
+#' @param alpha Prior parameter for mixture weights. If `NULL` (default) it is
+#' set to `k`.
+#' @param prior_params Prior parameters for kernel parameters in a list. Elements
+#' not supplied use the defaults for weak informative priors.
+#' @param hyperparams Precision hyperparameters to use in predictor-specific mixtures.
+#'  If not supplied they are estimated.
+#' @param kappa If `empirical_bayes = FALSE` prior probabilities of
+#' \eqn{(H_0, H_{11}, H_{12}, H_{13})}. Otherwise, it is the initial point used
+#' for the estimation.
+#' @param empirical_bayes Logical. Should empirical Bayes be used to estimate
+#' hypothesis probabilities?
+#' @param verbose Logical. Should the function print progress messages?
+#' @param n_threads Number of threads used to compute the Bayes factors. Defaults
+#' to half the physical cores. Set `options(bmfvs.threads = )` to change the default.
+#' @param gibbs_fit Previous fit obtained in Stage 1 in case of re-run.
+#' @param backend Which version to use. `"cpp"` (recommended) uses C++ and is faster,
+#' while `"r"` is maintained mainly as a check of correctness.
 #' @param sampler Stage-1 sampler for the mixture (see [select_k()]):
 #'   `"nonreversible"` (default), `"marginal"` or `"conditional"`. Ignored
 #'   when `gibbs_fit` is supplied.
-#' @param k_init,k_step,k_max Settings of the adaptive search used when
-#'   `k = NULL`. See [select_k()] for more details.
 #'
-#' @returns An object of class `"bmfvs"`, a list with (among others)
-#' \describe{
-#'   \item{`prob_null`}{Posterior probabilities \eqn{P(H_{0j} \mid Y, X_j)}.
-#'     The screening rule of the paper keeps the predictors with `prob_null`
-#'     below a threshold.}
-#'   \item{`prob_h1`}{\eqn{p \times 3} matrix of the posterior probabilities
-#'     of the three alternatives (weights, kernel parameters, both).}
-#'   \item{`kappa`}{Prior probabilities of \eqn{(H_0, H_{11}, H_{12},
-#'     H_{13})}, estimated by empirical Bayes unless `empirical_bayes = FALSE`.}
-#'   \item{`log_prob_null`}{\eqn{\log P(H_{0j} \mid Y, X_j)} computed by
-#'     log-sum-exp; finite where `prob_null` underflows to 0.}
-#'   \item{`log_odds_h1`}{Posterior log odds
-#'     \eqn{\log P(H_{1j} \mid Y, X_j) - \log P(H_{0j} \mid Y, X_j)}, i.e.
-#'     `prob_null` on the logit scale, computed so that it stays finite and
-#'     ordered where `prob_null` rounds to exactly 0 or 1.}
-#'   \item{`rank`}{Rank of each predictor by decreasing `log_odds_h1`
-#'     (1 = strongest evidence; ties share the smallest rank). It equals the
-#'     ranking by increasing `prob_null` wherever `prob_null` separates the
-#'     predictors; use it to retain a fixed number of predictors.}
-#'   \item{`eb_collapsed`}{`TRUE` (with a warning) when empirical Bayes
-#'     converges to the \eqn{\kappa = (1, 0, 0, 0)} corner, i.e. when the
-#'     Bayes factors averaged over all predictors and posterior samples
-#'     (`eb_log_mean_bf`) are all below 1. Posterior null probabilities are
-#'     then close to 1, thresholding `prob_null` selects few or no
-#'     predictors, and `rank` orders predictors by their evidence only.}
-#'   \item{`eb_log_mean_bf`}{log of the three Bayes factors averaged over
-#'     predictors and posterior samples.}
-#'   \item{`k`, `k_candidates`, `waic`, `fit`, `log_bf1`, `log_bf2`,
-#'     `hyperparams`}{Stage-1 and stage-2 details.}
-#' }
+#' @returns An object of class `"bmfvs"`, a list with (among others):
+#'
+#' * `prob_null`: Posterior probabilities \eqn{P(H_{0j}|Y, X_j)}. Used for
+#'  thresholding. For ranking we suggest using `log_odds_h1`, as these values
+#'  can be numerically unstable for strong and very weak signals.
+#' * `prob_h1`: \eqn{p \times 3} matrix of the posterior probabilities of the
+#'  three alternatives (weights, kernel parameters, both).
+#' * `kappa`: prior probabilities of \eqn{(H_0, H_{11}, H_{12}, H_{13})}, estimated
+#' by empirical Bayes unless `empirical_bayes = FALSE`.
+#' * `log_odds_h1`: Posterior log-odds (`1 - prob_null` in the logit scale).
+#' * `rank`: Rank of each predictor by decreasing `log_odds_h1` (1 = strongest evidence).
+#' Use if the user wants to retain a fixed number of predictors.
+#' * `eb_collapsed`: `TRUE` (with a warning) when empirical Bayes converges to
+#' the \eqn{\kappa = (1, 0, 0, 0)} corner.
+#' * `eb_log_mean_bf`: Log of the three Bayes factors averaged over predictors
+#' and posterior samples.
+#' * `k`, `k_candidates`, `waic`, `fit`, `log_bf1`, `log_bf2`, `hyperparams`:
+#'  Details of intermediate steps of the method.
 #'
 #' @export
 #' @examples
 #' NULL
 bmfvs <- function(
   Y,
+  y_types = NULL,
   X,
   n_iter,
   n_burnin,
@@ -66,7 +95,6 @@ bmfvs <- function(
   k_init = 20L,
   k_step = 10L,
   k_max = NULL,
-  y_types = NULL,
   alpha = NULL,
   prior_params = list(),
   hyperparams = list(),
@@ -318,25 +346,21 @@ bmfvs <- function(
   structure(
     list(
       prob_null = prob_null,
-      kappa = kappa,
-      hyperparams = hp,
-      log_bf1 = log_bf1,
-      log_bf2 = log_bf2,
-      k = k,
-      waic = waic,
-      fit = fit,
-      y_types = resp$y_types,
-      y_levels = resp$y_levels,
-      # Additions (appended so that existing elements keep their positions)
-      log_prob_null = log_prob_null,
       prob_h1 = prob_h1,
-      # Values of k fitted by the WAIC step (NULL when k was fixed or a fit
-      # was supplied)
-      k_candidates = k_candidates,
+      kappa = kappa,
       log_odds_h1 = log_odds_h1,
       rank = rank,
       eb_collapsed = eb_collapsed,
-      eb_log_mean_bf = eb_log_mean_bf
+      eb_log_mean_bf = eb_log_mean_bf,
+      hyperparams = hp,
+      k = k,
+      k_candidates = k_candidates,
+      log_bf1 = log_bf1,
+      log_bf2 = log_bf2,
+      waic = waic,
+      fit = fit,
+      y_types = resp$y_types,
+      y_levels = resp$y_levels
     ),
     class = "bmfvs"
   )
