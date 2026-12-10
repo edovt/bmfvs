@@ -6,13 +6,13 @@
 \usage{
 bmfvs_chunked(
   Y,
-  y_types = NULL,
   X_reader,
   p,
   p_chunk,
   bf_output_dir,
   n_iter,
   n_burnin,
+  y_types = NULL,
   k = NULL,
   k_init = 20L,
   k_step = 10L,
@@ -40,12 +40,6 @@ that matches:
 \item count responses as \code{integer}.
 }}
 
-\item{y_types}{Optional character vector giving the type of each column of \code{Y},
-overriding the class-based detection: \code{"gaussian"}, \code{"categorical"} or \code{"poisson"}
-(abbreviations are also allowed: \code{"g"}, \code{"c"} and \code{"p"}, respectively). Either
-length 1, applied to every column, or length \code{ncol(Y)}. Setting \code{y_types}
-explicitly is recommended.}
-
 \item{X_reader}{Function of one argument which, given a vector of indices \code{idx},
 returns the corresponding columns of the \eqn{n \times p} matrix of predictors as
 an object that can be converted to a numeric matrix. Each predictor must be
@@ -63,6 +57,12 @@ so \eqn{S =} \code{n_iter - n_burnin} draws are kept.}
 
 \item{n_burnin}{Number of iterations to discard at the start of the sampler
 in Stage 1.}
+
+\item{y_types}{Optional character vector giving the type of each column of \code{Y},
+overriding the class-based detection: \code{"gaussian"}, \code{"categorical"} or \code{"poisson"}
+(abbreviations are also allowed: \code{"g"}, \code{"c"} and \code{"p"}, respectively). Either
+length 1, applied to every column, or length \code{ncol(Y)}. Setting \code{y_types}
+explicitly is recommended.}
 
 \item{k}{Number of mixture components. A single value fits that k; a
 vector selects among its values by WAIC; \code{NULL} (the default) runs the

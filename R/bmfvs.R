@@ -20,12 +20,6 @@
 #' * categorical responses as `factor`, `character` or `logical`,
 #' * count responses as `integer`.
 #'
-#' @param y_types Optional character vector giving the type of each column of `Y`,
-#' overriding the class-based detection: `"gaussian"`, `"categorical"` or `"poisson"`
-#' (abbreviations are also allowed: `"g"`, `"c"` and `"p"`, respectively). Either
-#' length 1, applied to every column, or length `ncol(Y)`. Setting `y_types`
-#' explicitly is recommended.
-#'
 #' @param X Predictors: an \eqn{n \times p} matrix (or any object that can be
 #' converted to one using [as.matrix()]). Each column should be a discrete
 #' predictor coded as integers \eqn{0, \ldots, d_j - 1}. Every distinct value
@@ -35,6 +29,11 @@
 #' so \eqn{S =} \code{n_iter - n_burnin} draws are kept.
 #' @param n_burnin Number of iterations to discard at the start of the sampler
 #' in Stage 1.
+#' @param y_types Optional character vector giving the type of each column of `Y`,
+#' overriding the class-based detection: `"gaussian"`, `"categorical"` or `"poisson"`
+#' (abbreviations are also allowed: `"g"`, `"c"` and `"p"`, respectively). Either
+#' length 1, applied to every column, or length `ncol(Y)`. Setting `y_types`
+#' explicitly is recommended.
 #' @param k Number of mixture components. A single value fits that k; a
 #'   vector selects among its values by WAIC; `NULL` (the default) runs the
 #'   adaptive WAIC search of [select_k()] (start at `1:k_init`, extend by
@@ -87,10 +86,10 @@
 #' NULL
 bmfvs <- function(
   Y,
-  y_types = NULL,
   X,
   n_iter,
   n_burnin,
+  y_types = NULL,
   k = NULL,
   k_init = 20L,
   k_step = 10L,

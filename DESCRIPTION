@@ -30,3 +30,5 @@ LinkingTo:
 URL: https://github.com/edovt/bmfvs
 BugReports: https://github.com/edovt/bmfvs/issues
 Config/roxygen2/version: 8.1.2
+Depends: 
+    R (>= 4.1.0)

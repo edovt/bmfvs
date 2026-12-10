@@ -6,10 +6,10 @@
 \usage{
 bmfvs(
   Y,
-  y_types = NULL,
   X,
   n_iter,
   n_burnin,
+  y_types = NULL,
   k = NULL,
   k_init = 20L,
   k_step = 10L,
@@ -37,12 +37,6 @@ that matches:
 \item count responses as \code{integer}.
 }}
 
-\item{y_types}{Optional character vector giving the type of each column of \code{Y},
-overriding the class-based detection: \code{"gaussian"}, \code{"categorical"} or \code{"poisson"}
-(abbreviations are also allowed: \code{"g"}, \code{"c"} and \code{"p"}, respectively). Either
-length 1, applied to every column, or length \code{ncol(Y)}. Setting \code{y_types}
-explicitly is recommended.}
-
 \item{X}{Predictors: an \eqn{n \times p} matrix (or any object that can be
 converted to one using \code{\link[=as.matrix]{as.matrix()}}). Each column should be a discrete
 predictor coded as integers \eqn{0, \ldots, d_j - 1}. Every distinct value
@@ -54,6 +48,12 @@ so \eqn{S =} \code{n_iter - n_burnin} draws are kept.}
 
 \item{n_burnin}{Number of iterations to discard at the start of the sampler
 in Stage 1.}
+
+\item{y_types}{Optional character vector giving the type of each column of \code{Y},
+overriding the class-based detection: \code{"gaussian"}, \code{"categorical"} or \code{"poisson"}
+(abbreviations are also allowed: \code{"g"}, \code{"c"} and \code{"p"}, respectively). Either
+length 1, applied to every column, or length \code{ncol(Y)}. Setting \code{y_types}
+explicitly is recommended.}
 
 \item{k}{Number of mixture components. A single value fits that k; a
 vector selects among its values by WAIC; \code{NULL} (the default) runs the

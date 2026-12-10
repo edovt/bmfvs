@@ -94,8 +94,14 @@ ref_pred_gauss <- function(y, D, beta0, nu0, eps0) {
   quad <- drop(crossprod(d, solve(po$Psin, d)))
   ld <- as.numeric(determinant(po$Psin)$modulus)
   r <- po$bn / (po$bn + 1)
-  -q / 2 * log(pi) + lgamma((po$nun + 1) / 2) - lgamma((po$nun + 1 - q) / 2) +
-    q / 2 * log(r) - ld / 2 - (po$nun + 1) / 2 * log1p(r * quad)
+  -q /
+    2 *
+    log(pi) +
+    lgamma((po$nun + 1) / 2) -
+    lgamma((po$nun + 1 - q) / 2) +
+    q / 2 * log(r) -
+    ld / 2 -
+    (po$nun + 1) / 2 * log1p(r * quad)
 }
 
 # prod_t (alpha_t/m_t + n_{t,y_t}) / (alpha_t + n)

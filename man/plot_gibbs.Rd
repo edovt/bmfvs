@@ -17,6 +17,8 @@ that matches:
 \item count responses as \code{integer}.
 }}
 
+\item{fit}{First stage fit using \code{\link[=bmfvs]{bmfvs()}}}
+
 \item{y_types}{Optional character vector giving the type of each column of \code{Y},
 overriding the class-based detection: \code{"gaussian"}, \code{"categorical"} or \code{"poisson"}
 (abbreviations are also allowed: \code{"g"}, \code{"c"} and \code{"p"}, respectively). Either

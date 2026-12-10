@@ -57,13 +57,13 @@
 #' NULL
 bmfvs_chunked <- function(
   Y,
-  y_types = NULL,
   X_reader,
   p,
   p_chunk,
   bf_output_dir,
   n_iter,
   n_burnin,
+  y_types = NULL,
   k = NULL,
   k_init = 20L,
   k_step = 10L,
