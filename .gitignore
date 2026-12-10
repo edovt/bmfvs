@@ -7,3 +7,4 @@
 src/*.o
 src/*.so
 documents/
+aux_data/

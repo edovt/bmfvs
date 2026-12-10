@@ -34,8 +34,12 @@ kappa_floor <- 1e-12
 # well above the floor).
 log_mean_bf <- function(log_bf1, log_bf2, backend = c("cpp", "r")) {
   backend <- match.arg(backend)
-  if (!is.double(log_bf1)) storage.mode(log_bf1) <- "double"
-  if (!is.double(log_bf2)) storage.mode(log_bf2) <- "double"
+  if (!is.double(log_bf1)) {
+    storage.mode(log_bf1) <- "double"
+  }
+  if (!is.double(log_bf2)) {
+    storage.mode(log_bf2) <- "double"
+  }
   if (backend == "cpp") {
     return(log_mean_bf_cpp(log_bf1, log_bf2))
   }
@@ -69,8 +73,12 @@ estimate_kappa <- function(
   if (length(log_bf2) != N) {
     stop("log_bf1 and log_bf2 must have the same dimensions")
   }
-  if (!is.double(log_bf1)) storage.mode(log_bf1) <- "double"
-  if (!is.double(log_bf2)) storage.mode(log_bf2) <- "double"
+  if (!is.double(log_bf1)) {
+    storage.mode(log_bf1) <- "double"
+  }
+  if (!is.double(log_bf2)) {
+    storage.mode(log_bf2) <- "double"
+  }
 
   if (backend == "cpp") {
     phi_sums <- function(log_kappa) eb_phi_sums_cpp(log_bf1, log_bf2, log_kappa)
@@ -85,22 +93,29 @@ estimate_kappa <- function(
     }
   }
 
-  kappa <- kappa_init
+  kappa_fixed_point(phi_sums, N, kappa_init, max_iter, tol, floor_kappa)
+}
 
+# Fixed-point iteration (2.10) now outside estimate_kappa to help with chunked
+# case
+kappa_fixed_point <- function(
+  phi_sums,
+  N,
+  kappa_init,
+  max_iter = 100,
+  tol = 1e-4,
+  floor_kappa = kappa_floor
+) {
+  kappa <- kappa_init
   for (iter in seq_len(max_iter)) {
     kappa_new <- phi_sums(log(kappa)) / N
-
-    # Keep the iteration off the boundary of S^3: the four vertices are fixed
-    # points of Phi (Supplemental A.2) and log(0) would poison later terms.
     kappa_new <- pmax(kappa_new, floor_kappa)
     kappa_new <- kappa_new / sum(kappa_new)
-
     if (max(abs(kappa_new - kappa)) < tol) {
       return(kappa_new)
     }
     kappa <- kappa_new
   }
-
   kappa
 }
 
@@ -115,12 +130,21 @@ estimate_kappa <- function(
 #                  prob_null), both terms by log-sum-exp, so it stays finite
 #                  and ordered when prob_null rounds to 1 (empirical Bayes at
 #                  the kappa = (1, 0, 0, 0) corner) as well as to 0.
-posterior_probs <- function(log_bf1, log_bf2, kappa, backend = c("cpp", "r")) {
+posterior_probs <- function(
+  log_bf1,
+  log_bf2,
+  kappa,
+  backend = c("cpp", "r")
+) {
   backend <- match.arg(backend)
   log_bf1 <- as.matrix(log_bf1)
   log_bf2 <- as.matrix(log_bf2)
-  if (!is.double(log_bf1)) storage.mode(log_bf1) <- "double"
-  if (!is.double(log_bf2)) storage.mode(log_bf2) <- "double"
+  if (!is.double(log_bf1)) {
+    storage.mode(log_bf1) <- "double"
+  }
+  if (!is.double(log_bf2)) {
+    storage.mode(log_bf2) <- "double"
+  }
   if (backend == "cpp") {
     out <- posterior_probs_cpp(log_bf1, log_bf2, log(kappa))
   } else {
@@ -137,7 +161,9 @@ posterior_probs <- function(log_bf1, log_bf2, kappa, backend = c("cpp", "r")) {
     lw1 <- matrix((ma - m) + log(rowSums(exp(t[, 2:4] - ma))) - ld, nrow = S)
     log_mean_exp <- function(v) {
       mx <- max(v)
-      if (!is.finite(mx)) return(mx)
+      if (!is.finite(mx)) {
+        return(mx)
+      }
       mx + log(sum(exp(v - mx))) - log(S)
     }
     out <- list(

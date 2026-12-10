@@ -4,3 +4,4 @@
 ^documents$
 ^README\.Rmd$
 ^\.claude$
+^\aux_data$

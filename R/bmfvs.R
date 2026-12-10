@@ -21,7 +21,7 @@
 #'   `"nonreversible"` (default), `"marginal"` or `"conditional"`. Ignored
 #'   when `gibbs_fit` is supplied.
 #' @param k_init,k_step,k_max Settings of the adaptive search used when
-#'   `k = NULL`; see [select_k()].
+#'   `k = NULL`. See [select_k()] for more details.
 #'
 #' @returns An object of class `"bmfvs"`, a list with (among others)
 #' \describe{
